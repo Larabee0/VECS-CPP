@@ -1,7 +1,7 @@
 #include <memory>
 #include <vulkan/vulkan.hpp>
 #include <SDL3/SDL.h>
-#include <SDL3/SDL_Vulkan.h>
+#include <SDL3/SDL_vulkan.h>
 
 #include <glm/glm.hpp>
 
@@ -67,7 +67,7 @@ private:
 			return;
 		}
 
-		window = SDL_CreateWindow("VECS", WIDTH, HEIGHT, SDL_WINDOW_RESIZABLE);
+		window = SDL_CreateWindow("VECS", WIDTH, HEIGHT, SDL_WINDOW_RESIZABLE | SDL_WINDOW_VULKAN);
 	}
 	void initVulkan() {
 		if (!SDL_Vulkan_LoadLibrary(nullptr)) {
@@ -99,7 +99,7 @@ private:
 		}
 
 
-		vk::InstanceCreateInfo instanceCreateInfo = { {}, &applicationInfo };
+		vk::InstanceCreateInfo instanceCreateInfo( vk::InstanceCreateFlags(), &applicationInfo );
 
 		instanceCreateInfo.enabledExtensionCount = static_cast<uint32_t>(exts.size());
 		instanceCreateInfo.ppEnabledExtensionNames = exts.data();
@@ -186,7 +186,7 @@ private:
 			: surfaceCapabilities.currentTransform;
 		vk::SwapchainCreateInfoKHR swapChainCreateInfo(vk::SwapchainCreateFlagsKHR(),
 			windowSurface,
-			std::clamp(3u, surfaceCapabilities.minImageCount, surfaceCapabilities.maxImageCount),
+			std::max(surfaceCapabilities.minImageCount, std::clamp(3u, surfaceCapabilities.minImageCount, surfaceCapabilities.maxImageCount)),
 			format,
 			surfaceFormats[0].colorSpace,
 			swapchainExtent,
@@ -206,19 +206,19 @@ private:
 		swpImages = device.getSwapchainImagesKHR(swapChain);
 
 		imageViews.reserve(swpImages.size());
-		vk::ImageViewCreateInfo imageViewCreateInfo({}, {}, vk::ImageViewType::e2D, format, {}, { vk::ImageAspectFlagBits::eColor, 0, 1, 0, 1 });
+		vk::ImageViewCreateInfo imageViewCreateInfo(vk::ImageViewCreateFlags(), nullptr, vk::ImageViewType::e2D, format, {}, { vk::ImageAspectFlagBits::eColor, 0, 1, 0, 1 });
 		for (auto image : swpImages) {
 			imageViewCreateInfo.image = image;
 			imageViews.push_back(device.createImageView(imageViewCreateInfo));
 		}
 
-		fenceWait = device.createFence(vk::FenceCreateInfo({}));
-		fenceAcquire = device.createFence(vk::FenceCreateInfo({}));
+		fenceWait = device.createFence(vk::FenceCreateInfo(vk::FenceCreateFlags()));
+		fenceAcquire = device.createFence(vk::FenceCreateInfo(vk::FenceCreateFlags()));
 	}
 	bool initalTransition;
 	void RandomPresent() {
 		uint32_t imageIndex = 0;
-		auto result = device.acquireNextImageKHR(swapChain, UINT64_MAX, {}, fenceAcquire, &imageIndex);
+		auto result = device.acquireNextImageKHR(swapChain, UINT64_MAX, nullptr, fenceAcquire, &imageIndex);
 
 		device.waitForFences(fenceAcquire, true, UINT32_MAX);
 		device.resetFences(fenceAcquire);
@@ -262,11 +262,8 @@ private:
 		barrier.setSubresourceRange(vk::ImageSubresourceRange(vk::ImageAspectFlagBits::eColor, 0, vk::RemainingMipLevels, 0, vk::RemainingArrayLayers));
 		commandBuffer.pipelineBarrier2(vk::DependencyInfo({}, nullptr, nullptr, barrier));
 		commandBuffer.end();
-		vk::SubmitInfo2 submit2({});
-
-		submit2.setCommandBufferInfoCount(1);
 		vk::CommandBufferSubmitInfo cmdSubmitInfo(commandBuffer);
-		submit2.setCommandBufferInfos(cmdSubmitInfo);
+		vk::SubmitInfo2 submit2(vk::SubmitFlags(),nullptr,cmdSubmitInfo,nullptr);
 
 		queue.submit2(submit2, fenceWait);
 
