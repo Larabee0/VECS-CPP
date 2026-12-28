@@ -27,6 +27,14 @@
 #include "SDL3/SDL_keycode.h"
 #include "SDL3/SDL_log.h"
 #include "SDL3/SDL_video.h"
+#include <meshoptimizer.h>
+#include <tiny_gltf.h>
+#define VMA_IMPLEMENTATION
+#include <vma/vk_mem_alloc.h>
+
+#include <slang/slang.h>
+#include <slang/slang-com-ptr.h>
+#include <slang/slang-com-helper.h>
 
 const uint32_t WIDTH = 800;
 const uint32_t HEIGHT = 600;
@@ -61,6 +69,7 @@ private:
 	vk::Fence fenceWait;
 	vk::Fence fenceAcquire;
 	vk::Queue queue;
+	VmaAllocator vmaAllocator;
 	void initWindow() {
 		if (!SDL_Init(SDL_INIT_EVENTS | SDL_INIT_VIDEO)) {
 			SDL_Log("Couldn't initialise SDL: %s", SDL_GetError());
@@ -68,6 +77,13 @@ private:
 		}
 
 		window = SDL_CreateWindow("VECS", WIDTH, HEIGHT, SDL_WINDOW_RESIZABLE | SDL_WINDOW_VULKAN);
+
+		meshopt_Meshlet meshlets[2];
+		meshlets->triangle_count = 9;
+
+		tinygltf::Mesh mesh;
+		mesh.name = "text";
+
 	}
 	void initVulkan() {
 		if (!SDL_Vulkan_LoadLibrary(nullptr)) {
@@ -111,6 +127,9 @@ private:
 		}
 		
 		windowSurface = static_cast<vk::SurfaceKHR>(surfaceTemp);
+
+		Slang::ComPtr<slang::IGlobalSession> globalSession;
+		createGlobalSession(globalSession.writeRef());
 	}
 
 
@@ -156,6 +175,22 @@ private:
 
 
 
+		VmaAllocatorCreateInfo vmaCreateInfo{
+		vmaCreateInfo.flags = VMA_ALLOCATOR_CREATE_KHR_DEDICATED_ALLOCATION_BIT | VMA_ALLOCATOR_CREATE_KHR_BIND_MEMORY2_BIT | VMA_ALLOCATOR_CREATE_BUFFER_DEVICE_ADDRESS_BIT,
+		physicalDevice,
+		device,
+		0,
+		nullptr,
+		nullptr,
+		nullptr,
+		nullptr,
+		instance,
+		VK_API_VERSION_1_4
+		};
+
+		vmaCreateAllocator(&vmaCreateInfo, &vmaAllocator);
+
+		glm::mat4 mat4(1);
 	}
 
 	void swapChainCreate() {
@@ -311,6 +346,7 @@ private:
 		windowSurface = nullptr;
 		SDL_DestroyWindow(window);
 		window = nullptr;
+		vmaDestroyAllocator(vmaAllocator);
 		device.destroy();
 		instance.destroy();
 

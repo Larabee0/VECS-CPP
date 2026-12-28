@@ -17,7 +17,7 @@ endfunction()
 # add SDL3 support
 if (NOT SDL3_FOUND)
     message(STATUS "Getting SDL3 from Github")
-    include_dependency(SDL3 https://github.com/libsdl-org/SDL.git release-3.2.18)
+    include_dependency(SDL3 https://github.com/libsdl-org/SDL.git release-3.4.22)
 else()
     message(STATUS "Using local SDL3")
 endif()
