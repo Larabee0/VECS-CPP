@@ -48,7 +48,7 @@ if(WIN32)
         )
     endif()
 else()
-    set(_slang_library_name slang.lib)
+    set(_slang_library_name slang)
     set(_slang_hint_include_search_paths
         "$ENV{VULKAN_SDK}/include"
     )
