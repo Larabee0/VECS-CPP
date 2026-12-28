@@ -35,6 +35,9 @@
 #include <slang/slang.h>
 #include <slang/slang-com-ptr.h>
 #include <slang/slang-com-helper.h>
+#include <ktx.h>
+#include <mikktspace.h>
+#include <Jolt/Jolt.h>
 
 const uint32_t WIDTH = 800;
 const uint32_t HEIGHT = 600;
